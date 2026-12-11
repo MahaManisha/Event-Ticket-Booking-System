@@ -13,6 +13,12 @@ beforeAll(async () => {
   process.env.JWT_EXPIRES_IN = '1h';
   if (process.env.TEST_MONGO_URI) {
     await mongoose.connect(process.env.TEST_MONGO_URI);
+    if (mongoose.connection.name !== 'eventora_test') {
+      await mongoose.disconnect();
+      throw new Error(
+        `Refusing to run tests on database "${mongoose.connection.name}". Expected "eventora_test".`
+      );
+    }
   } else {
     mongoServer = await MongoMemoryServer.create();
     await mongoose.connect(mongoServer.getUri());
@@ -20,6 +26,10 @@ beforeAll(async () => {
 }, 30000);
 
 afterEach(async () => {
+  const dbName = mongoose.connection.name;
+  if (dbName === 'eventora' || dbName === 'placementpilot') {
+    throw new Error(`Refusing destructive cleanup on protected database "${dbName}".`);
+  }
   await User.deleteMany({});
 });
 

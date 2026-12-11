@@ -8,9 +8,9 @@ const promoteToAdmin = async (email) => {
     process.exit(1);
   }
 
-  const mongoUri = process.env.MONGO_URI;
+  const mongoUri = process.env.MONGODB_URI || process.env.MONGO_URI;
   if (!mongoUri) {
-    console.error('Error: MONGO_URI is not defined in environment variables.');
+    console.error('Error: MONGODB_URI is not defined in environment variables.');
     process.exit(1);
   }
 
