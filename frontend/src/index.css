@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #FAF8F5;
+  --color-surface: #FFFFFF;
+  --color-ink: #1C1B1A;
+  --color-muted: #6B6762;
+  --color-accent: #D94E28;
+  --color-accent-hover: #B83D1B;
+  --color-border: #E8E3DC;
+}
