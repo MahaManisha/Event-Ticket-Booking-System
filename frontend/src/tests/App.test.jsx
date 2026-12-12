@@ -1,18 +1,19 @@
 import { render, screen } from '@testing-library/react';
-import { BrowserRouter } from 'react-router-dom';
+import { describe, it, expect } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
+import { AuthProvider } from '../context/AuthContext';
 import App from '../App';
 
 describe('App', () => {
   it('renders Eventora branding and tagline', () => {
     render(
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
+      <MemoryRouter>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </MemoryRouter>
     );
-
-    expect(screen.getByText('Eventora')).toBeInTheDocument();
-    expect(
-      screen.getByText('Discover. Experience. Remember.')
-    ).toBeInTheDocument();
+    expect(screen.getAllByText('Eventora').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Discover\. Experience\. Remember\./i).length).toBeGreaterThan(0);
   });
 });

@@ -1,20 +1,36 @@
-import { Sparkles } from 'lucide-react';
+import { Routes, Route } from 'react-router-dom';
+import Navbar from './components/Navbar';
+import Footer from './components/Footer';
+import ProtectedRoute from './components/ProtectedRoute';
+import Home from './pages/Home';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import EventDetails from './pages/EventDetails';
+import MyBookings from './pages/MyBookings';
+import NotFound from './pages/NotFound';
 
 function App() {
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#1C1B1A] flex flex-col items-center justify-center px-6">
-      <div className="max-w-xl text-center space-y-4">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#E8E3DC] bg-white text-xs font-medium tracking-wide uppercase text-[#6B6762]">
-          <Sparkles className="w-3.5 h-3.5 text-[#D94E28]" />
-          <span>Eventora</span>
-        </div>
-        <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight">
-          Discover. Experience. Remember.
-        </h1>
-        <p className="text-[#6B6762] text-base sm:text-lg leading-relaxed">
-          A curated event discovery and ticket booking platform.
-        </p>
-      </div>
+    <div className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#1C1B1A]">
+      <Navbar />
+      <main className="flex-1">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/events/:id" element={<EventDetails />} />
+          <Route
+            path="/my-bookings"
+            element={
+              <ProtectedRoute>
+                <MyBookings />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </main>
+      <Footer />
     </div>
   );
 }
