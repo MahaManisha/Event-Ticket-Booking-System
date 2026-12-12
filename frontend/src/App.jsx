@@ -2,11 +2,16 @@ import { Routes, Route } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
+import AdminProtectedRoute from './components/AdminProtectedRoute';
 import Home from './pages/Home';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import EventDetails from './pages/EventDetails';
 import MyBookings from './pages/MyBookings';
+import AdminDashboard from './pages/AdminDashboard';
+import AdminEvents from './pages/AdminEvents';
+import CreateEvent from './pages/CreateEvent';
+import EditEvent from './pages/EditEvent';
 import NotFound from './pages/NotFound';
 
 function App() {
@@ -25,6 +30,38 @@ function App() {
               <ProtectedRoute>
                 <MyBookings />
               </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <AdminProtectedRoute>
+                <AdminDashboard />
+              </AdminProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/events"
+            element={
+              <AdminProtectedRoute>
+                <AdminEvents />
+              </AdminProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/events/create"
+            element={
+              <AdminProtectedRoute>
+                <CreateEvent />
+              </AdminProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/events/:id/edit"
+            element={
+              <AdminProtectedRoute>
+                <EditEvent />
+              </AdminProtectedRoute>
             }
           />
           <Route path="*" element={<NotFound />} />

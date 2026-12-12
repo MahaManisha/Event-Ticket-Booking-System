@@ -49,6 +49,11 @@ export default function Navbar() {
               My Bookings
             </NavLink>
           )}
+          {isAuthenticated && user?.role === 'admin' && (
+            <NavLink to="/admin" className={navLinkClass}>
+              Admin Dashboard
+            </NavLink>
+          )}
         </nav>
 
         {/* Desktop Auth */}
