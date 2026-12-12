@@ -1,6 +1,21 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Sparkles, Music, Briefcase, Trophy, Theater, Wrench, Compass, RefreshCw } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import {
+  Sparkles,
+  Music,
+  Briefcase,
+  Trophy,
+  Theater,
+  Wrench,
+  Compass,
+  RefreshCw,
+  ArrowRight,
+  Calendar,
+  Ticket,
+} from 'lucide-react';
 import * as eventService from '../services/eventService';
+import * as bookingService from '../services/bookingService';
+import { useAuth } from '../context/AuthContext';
 import EventCard from '../components/EventCard';
 import SearchBar from '../components/SearchBar';
 import CategoryFilter from '../components/CategoryFilter';
@@ -25,10 +40,14 @@ const POPULAR_CATEGORIES = [
 ];
 
 export default function Home() {
+  const { user, isAuthenticated } = useAuth();
   const [events, setEvents] = useState([]);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const [bookings, setBookings] = useState([]);
+  const [bookingsLoading, setBookingsLoading] = useState(false);
 
   const hasActiveFilters = Object.values(filters).some((v) => v !== '');
 
@@ -56,6 +75,37 @@ export default function Home() {
     return () => clearTimeout(timer);
   }, [filters, hasActiveFilters, fetchEvents]);
 
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setBookings([]);
+      return;
+    }
+    let active = true;
+    const loadBookings = async () => {
+      setBookingsLoading(true);
+      try {
+        const data = await bookingService.getMyBookings();
+        if (active) {
+          const upcomingConfirmed = (data.bookings || []).filter(
+            (b) =>
+              b.status === 'confirmed' &&
+              b.event &&
+              new Date(b.event.date) > new Date()
+          );
+          setBookings(upcomingConfirmed.slice(0, 3));
+        }
+      } catch {
+        if (active) setBookings([]);
+      } finally {
+        if (active) setBookingsLoading(false);
+      }
+    };
+    loadBookings();
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated]);
+
   const handleFilterChange = (key, value) => {
     setFilters((prev) => ({ ...prev, [key]: value }));
   };
@@ -75,14 +125,87 @@ export default function Home() {
               <span>Discover. Experience. Remember.</span>
             </div>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[#1C1B1A] leading-[1.1]">
-              Unforgettable live experiences, curated for you.
+              {isAuthenticated
+                ? `Welcome back, ${user?.name}!`
+                : 'Unforgettable live experiences, curated for you.'}
             </h1>
             <p className="text-base sm:text-lg text-[#6B6762] leading-relaxed max-w-2xl">
-              Explore concerts, conferences, theatre, and workshops happening around you. Book your seats in seconds.
+              {isAuthenticated
+                ? 'Your next unforgettable experience is just around the corner.'
+                : 'Explore concerts, conferences, theatre, and workshops happening around you. Book your seats in seconds.'}
             </p>
+            {isAuthenticated && (
+              <div className="pt-2">
+                <Link
+                  to="/events"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#D94E28] text-white text-sm font-semibold hover:bg-[#B83D1B] transition-colors shadow-sm"
+                >
+                  <span>Explore Events</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       </section>
+
+      {/* Personalized Bookings Preview (Authenticated Only) */}
+      {isAuthenticated && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-2xl font-bold text-[#1C1B1A]">Your Bookings</h2>
+            <Link
+              to="/my-bookings"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#D94E28] hover:underline"
+            >
+              <span>View All Bookings</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          {bookingsLoading ? (
+            <div className="h-24 bg-white rounded-2xl border border-[#E8E3DC] animate-pulse" />
+          ) : bookings.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-[#E8E3DC] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <Ticket className="w-5 h-5 text-[#D94E28]" />
+                <p className="text-sm text-[#6B6762]">No upcoming bookings yet.</p>
+              </div>
+              <Link
+                to="/events"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#D94E28] hover:underline"
+              >
+                <span>Explore Events</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {bookings.map((b) => (
+                <Link
+                  key={b._id}
+                  to={`/events/${b.event._id}`}
+                  className="bg-white rounded-2xl border border-[#E8E3DC] p-5 hover:border-[#D94E28] transition-colors space-y-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 capitalize">
+                      {b.status}
+                    </span>
+                    <span className="text-xs font-medium text-[#6B6762]">
+                      {b.quantity} {b.quantity === 1 ? 'ticket' : 'tickets'}
+                    </span>
+                  </div>
+                  <h3 className="font-semibold text-[#1C1B1A] line-clamp-1">{b.event.name}</h3>
+                  <div className="flex items-center gap-1.5 text-xs text-[#6B6762]">
+                    <Calendar className="w-3.5 h-3.5 text-[#D94E28]" />
+                    <span>{new Date(b.event.date).toLocaleDateString()}</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Search & Events Grid */}
       <section id="explore" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
@@ -102,11 +225,19 @@ export default function Home() {
           <h2 className="text-2xl font-bold text-[#1C1B1A]">
             {hasActiveFilters ? 'Matching Events' : 'Upcoming Events'}
           </h2>
-          {!loading && !error && (
-            <span className="text-sm text-[#6B6762]">
-              {events.length} {events.length === 1 ? 'event' : 'events'} found
-            </span>
-          )}
+          <div className="flex items-center gap-4">
+            {!loading && !error && (
+              <span className="text-sm text-[#6B6762]">
+                {events.length} {events.length === 1 ? 'event' : 'events'} found
+              </span>
+            )}
+            <Link
+              to="/events"
+              className="text-sm font-semibold text-[#D94E28] hover:underline hidden sm:inline"
+            >
+              View All Events
+            </Link>
+          </div>
         </div>
 
         {loading ? (

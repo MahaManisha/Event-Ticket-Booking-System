@@ -116,6 +116,44 @@ describe('Eventora Frontend (TDD)', () => {
         );
       });
     });
+
+    it('shows personalized hero and Your Bookings for authenticated customers', async () => {
+      localStorage.setItem('eventora_token', 'jwt-token-123');
+      authService.getMe.mockResolvedValue({ user: mockUser });
+      bookingService.getMyBookings.mockResolvedValue({
+        bookings: [
+          {
+            _id: 'bkg-1',
+            quantity: 2,
+            totalPrice: 90,
+            status: 'confirmed',
+            bookingDate: '2026-12-01T10:00:00.000Z',
+            event: mockEvents[0],
+          },
+        ],
+      });
+
+      renderWithRouter(['/']);
+      expect(await screen.findByText(/welcome back, alice walker!/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/your next unforgettable experience is just around the corner\./i)
+      ).toBeInTheDocument();
+      expect(await screen.findByText(/your bookings/i)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /view all bookings/i })).toHaveAttribute(
+        'href',
+        '/my-bookings'
+      );
+    });
+
+    it('shows empty Your Bookings state when authenticated customer has no bookings', async () => {
+      localStorage.setItem('eventora_token', 'jwt-token-123');
+      authService.getMe.mockResolvedValue({ user: mockUser });
+      bookingService.getMyBookings.mockResolvedValue({ bookings: [] });
+
+      renderWithRouter(['/']);
+      expect(await screen.findByText(/welcome back, alice walker!/i)).toBeInTheDocument();
+      expect(await screen.findByText(/no upcoming bookings yet/i)).toBeInTheDocument();
+    });
   });
 
   describe('Authentication', () => {

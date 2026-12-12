@@ -51,8 +51,9 @@ describe('Navbar Active States (TDD)', () => {
 
   it('highlights Home on /', async () => {
     renderAt('/');
-    const home = await screen.findByRole('link', { name: /^home$/i });
-    const explore = screen.getByRole('link', { name: /explore events/i });
+    const header = screen.getByRole('banner');
+    const home = await within(header).findByRole('link', { name: /^home$/i });
+    const explore = within(header).getByRole('link', { name: /explore events/i });
     expect(home).toHaveAttribute('aria-current', 'page');
     expect(explore).not.toHaveAttribute('aria-current', 'page');
   });
