@@ -334,6 +334,36 @@ describe('Event Management API (Integration)', () => {
 
       expect(res.status).toBe(404);
     });
+
+    test('rejects deleting an event that has existing bookings', async () => {
+      const created = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          eventCode: 'BOOKED-EVT-1',
+          name: 'Booked Event',
+          description: 'Has bookings',
+          venue: 'Main Hall',
+          category: 'Concert',
+          date: futureDate(10),
+          ticketPrice: 50,
+          totalSeats: 20,
+        });
+
+      const eventId = created.body.event._id;
+
+      await request(app)
+        .post(`/api/events/${eventId}/book`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ quantity: 2 });
+
+      const delRes = await request(app)
+        .delete(`/api/events/${eventId}`)
+        .set('Authorization', `Bearer ${adminToken}`);
+
+      expect(delRes.status).toBe(400);
+      expect(delRes.body.message).toMatch(/existing bookings/i);
+    });
   });
 
   describe('POST /api/events/:id/add-seats', () => {

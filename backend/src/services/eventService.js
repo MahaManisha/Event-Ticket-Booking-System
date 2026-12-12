@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Event = require('../models/Event');
+const Booking = require('../models/Booking');
 
 const createHttpError = (message, statusCode) => {
   const err = new Error(message);
@@ -107,6 +108,10 @@ const updateEvent = async (id, updates) => {
 
 const deleteEvent = async (id) => {
   ensureValidObjectId(id);
+  const hasBookings = await Booking.exists({ event: id });
+  if (hasBookings) {
+    throw createHttpError('Cannot delete event with existing bookings', 400);
+  }
   const event = await Event.findByIdAndDelete(id);
   if (!event) {
     throw createHttpError('Event not found', 404);
