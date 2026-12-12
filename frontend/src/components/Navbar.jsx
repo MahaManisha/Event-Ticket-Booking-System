@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Ticket, Menu, X, LogOut, User as UserIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -7,6 +7,7 @@ export default function Navbar() {
   const { user, isAuthenticated, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   const handleLogout = () => {
     logout();
@@ -14,10 +15,15 @@ export default function Navbar() {
     navigate('/');
   };
 
-  const navLinkClass = ({ isActive }) =>
+  const navClass = (active) =>
     `text-sm font-medium transition-colors ${
-      isActive ? 'text-[#D94E28]' : 'text-[#1C1B1A] hover:text-[#D94E28]'
+      active ? 'text-[#D94E28]' : 'text-[#1C1B1A] hover:text-[#D94E28]'
     }`;
+
+  const isHome = pathname === '/';
+  const isExplore = pathname === '/events' || pathname.startsWith('/events/');
+  const isBookings = pathname === '/my-bookings';
+  const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
 
   return (
     <header className="sticky top-0 z-40 bg-[#FAF8F5]/95 backdrop-blur border-b border-[#E8E3DC]">
@@ -38,21 +44,33 @@ export default function Navbar() {
 
         {/* Desktop Nav */}
         <nav className="hidden md:flex items-center gap-7">
-          <NavLink to="/" end className={navLinkClass}>
+          <Link to="/" aria-current={isHome ? 'page' : undefined} className={navClass(isHome)}>
             Home
-          </NavLink>
-          <a href="/#explore" className="text-sm font-medium text-[#1C1B1A] hover:text-[#D94E28] transition-colors">
+          </Link>
+          <Link
+            to="/events"
+            aria-current={isExplore ? 'page' : undefined}
+            className={navClass(isExplore)}
+          >
             Explore Events
-          </a>
+          </Link>
           {isAuthenticated && (
-            <NavLink to="/my-bookings" className={navLinkClass}>
+            <Link
+              to="/my-bookings"
+              aria-current={isBookings ? 'page' : undefined}
+              className={navClass(isBookings)}
+            >
               My Bookings
-            </NavLink>
+            </Link>
           )}
           {isAuthenticated && user?.role === 'admin' && (
-            <NavLink to="/admin" className={navLinkClass}>
+            <Link
+              to="/admin"
+              aria-current={isAdmin ? 'page' : undefined}
+              className={navClass(isAdmin)}
+            >
               Admin Dashboard
-            </NavLink>
+            </Link>
           )}
         </nav>
 
@@ -112,13 +130,13 @@ export default function Navbar() {
           >
             Home
           </Link>
-          <a
-            href="/#explore"
+          <Link
+            to="/events"
             onClick={() => setMobileOpen(false)}
-            className="block py-2 text-sm font-medium text-[#1C1B1A]"
+            className={`block py-2 text-sm font-medium ${isExplore ? 'text-[#D94E28]' : 'text-[#1C1B1A]'}`}
           >
             Explore Events
-          </a>
+          </Link>
           {isAuthenticated ? (
             <>
               <Link
