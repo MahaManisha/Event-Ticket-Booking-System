@@ -340,7 +340,7 @@ describe('Booking Management API (Integration)', () => {
     });
 
     test('rejects cancellation by non-owner', async () => {
-      const event = await createEvent();
+      const event = await createEvent({ totalSeats: 10, availableSeats: 10 });
       const bookRes = await request(app)
         .post(`/api/events/${event._id}/book`)
         .set('Authorization', `Bearer ${userToken}`)
@@ -353,6 +353,18 @@ describe('Booking Management API (Integration)', () => {
         .set('Authorization', `Bearer ${otherUserToken}`);
 
       expect(cancelRes.status).toBe(403);
+
+      const persistedBooking = await Booking.findById(bookingId);
+      expect(persistedBooking.status).toBe('confirmed');
+
+      const updatedEvent = await Event.findById(event._id);
+      expect(updatedEvent.availableSeats).toBe(8);
+
+      const otherBookingsRes = await request(app)
+        .get('/api/bookings/me')
+        .set('Authorization', `Bearer ${otherUserToken}`);
+      expect(otherBookingsRes.status).toBe(200);
+      expect(otherBookingsRes.body.bookings).toEqual([]);
     });
 
     test('rejects unknown booking ID', async () => {
