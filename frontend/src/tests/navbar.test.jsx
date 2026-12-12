@@ -60,8 +60,9 @@ describe('Navbar Active States (TDD)', () => {
 
   it('highlights Explore Events on /events', async () => {
     renderAt('/events');
-    const explore = await screen.findByRole('link', { name: /explore events/i });
-    const home = screen.getByRole('link', { name: /^home$/i });
+    const header = screen.getByRole('banner');
+    const explore = await within(header).findByRole('link', { name: /explore events/i });
+    const home = within(header).getByRole('link', { name: /^home$/i });
     expect(explore).toHaveAttribute('aria-current', 'page');
     expect(home).not.toHaveAttribute('aria-current', 'page');
   });

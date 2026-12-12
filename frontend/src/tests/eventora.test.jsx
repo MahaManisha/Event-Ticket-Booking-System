@@ -71,7 +71,7 @@ describe('Eventora Frontend (TDD)', () => {
   describe('Homepage - Event Discovery', () => {
     it('renders events fetched from API', async () => {
       renderWithRouter(['/']);
-      expect(await screen.findByText('Indie Music Night')).toBeInTheDocument();
+      expect((await screen.findAllByText('Indie Music Night')).length).toBeGreaterThan(0);
       expect(screen.getByText('Design Systems Summit')).toBeInTheDocument();
     });
 
@@ -94,12 +94,12 @@ describe('Eventora Frontend (TDD)', () => {
 
       eventService.getUpcomingEvents.mockResolvedValueOnce({ events: mockEvents });
       await userEvent.click(screen.getByRole('button', { name: /retry/i }));
-      expect(await screen.findByText('Indie Music Night')).toBeInTheDocument();
+      expect((await screen.findAllByText('Indie Music Night')).length).toBeGreaterThan(0);
     });
 
     it('filters events by category and search query', async () => {
       renderWithRouter(['/']);
-      await screen.findByText('Indie Music Night');
+      await screen.findAllByText('Indie Music Night');
 
       const searchInput = screen.getByPlaceholderText(/search events/i);
       await userEvent.type(searchInput, 'Indie');
@@ -134,10 +134,14 @@ describe('Eventora Frontend (TDD)', () => {
       });
 
       renderWithRouter(['/']);
+      expect(await screen.findByText(/your next experience starts here/i)).toBeInTheDocument();
       expect(await screen.findByText(/welcome back, alice walker!/i)).toBeInTheDocument();
       expect(
-        screen.getByText(/your next unforgettable experience is just around the corner\./i)
+        screen.getByText(
+          /discover extraordinary events, make memories, and experience something unforgettable\./i
+        )
       ).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /browse categories/i })).toBeInTheDocument();
       expect(await screen.findByText(/your bookings/i)).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /view all bookings/i })).toHaveAttribute(
         'href',
@@ -226,7 +230,7 @@ describe('Eventora Frontend (TDD)', () => {
       authService.getMe.mockResolvedValue({ user: mockUser });
 
       renderWithRouter(['/events/evt1']);
-      expect(await screen.findByText('Indie Music Night')).toBeInTheDocument();
+      expect((await screen.findAllByText('Indie Music Night')).length).toBeGreaterThan(0);
       expect(screen.getAllByText(/\$45/).length).toBeGreaterThan(0);
 
       const plusBtn = screen.getByRole('button', { name: /increase quantity/i });
@@ -249,7 +253,7 @@ describe('Eventora Frontend (TDD)', () => {
       });
 
       renderWithRouter(['/events/evt1']);
-      await screen.findByText('Indie Music Night');
+      await screen.findAllByText('Indie Music Night');
 
       await userEvent.click(screen.getByRole('button', { name: /increase quantity/i }));
       await userEvent.click(screen.getByRole('button', { name: /book tickets/i }));
@@ -267,7 +271,7 @@ describe('Eventora Frontend (TDD)', () => {
       });
 
       renderWithRouter(['/events/evt1']);
-      await screen.findByText('Indie Music Night');
+      await screen.findAllByText('Indie Music Night');
 
       await userEvent.click(screen.getByRole('button', { name: /book tickets/i }));
       expect(await screen.findByText(/insufficient seats available/i)).toBeInTheDocument();
@@ -303,7 +307,7 @@ describe('Eventora Frontend (TDD)', () => {
       });
 
       renderWithRouter(['/my-bookings']);
-      expect(await screen.findByText('Indie Music Night')).toBeInTheDocument();
+      expect((await screen.findAllByText('Indie Music Night')).length).toBeGreaterThan(0);
 
       await userEvent.click(screen.getByRole('button', { name: /cancel booking/i }));
       const dialog = await screen.findByRole('dialog');
