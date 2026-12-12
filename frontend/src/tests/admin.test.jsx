@@ -92,6 +92,20 @@ describe('Admin Dashboard & Management (TDD)', () => {
       expect(await screen.findByRole('heading', { name: /admin dashboard/i })).toBeInTheDocument();
       expect(screen.getAllByRole('link', { name: /admin dashboard/i }).length).toBeGreaterThan(0);
     });
+
+    it('redirects admin to /admin after login', async () => {
+      authService.login.mockResolvedValue({
+        token: 'admin-jwt-token',
+        user: adminUser,
+      });
+
+      renderAt('/login');
+      await userEvent.type(screen.getByLabelText(/email/i), 'admin@eventora.test');
+      await userEvent.type(screen.getByLabelText(/^password$/i), 'Password123');
+      await userEvent.click(screen.getByRole('button', { name: /sign in/i }));
+
+      expect(await screen.findByRole('heading', { name: /admin dashboard/i })).toBeInTheDocument();
+    });
   });
 
   describe('Dashboard Statistics', () => {

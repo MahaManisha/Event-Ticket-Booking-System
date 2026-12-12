@@ -4,7 +4,7 @@ import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function Login() {
-  const { login, isAuthenticated } = useAuth();
+  const { login, isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from?.pathname || '/';
@@ -16,7 +16,7 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false);
 
   if (isAuthenticated) {
-    return <Navigate to={from} replace />;
+    return <Navigate to={user?.role === 'admin' ? '/admin' : from} replace />;
   }
 
   const handleSubmit = async (e) => {
@@ -30,8 +30,9 @@ export default function Login() {
 
     setSubmitting(true);
     try {
-      await login({ email: email.trim(), password });
-      navigate(from, { replace: true });
+      const data = await login({ email: email.trim(), password });
+      const target = data?.user?.role === 'admin' ? '/admin' : from;
+      navigate(target, { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to sign in. Please check your credentials.');
     } finally {
