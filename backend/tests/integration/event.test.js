@@ -744,4 +744,41 @@ describe('Event Management API (Integration)', () => {
       expect(res.body.events[0].eventCode).toBe('EVT-S2');
     });
   });
+
+  describe('Admin-only authorization (401 unauthenticated)', () => {
+    test('rejects unauthenticated requests to all admin event endpoints', async () => {
+      const created = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          eventCode: 'AUTH-CHK-1',
+          name: 'Auth Check Event',
+          description: 'Protected',
+          venue: 'Main Hall',
+          category: 'Concert',
+          date: futureDate(10),
+          ticketPrice: 50,
+          totalSeats: 20,
+        });
+      const eventId = created.body.event._id;
+
+      const postRes = await request(app).post('/api/events').send({ name: 'Unauth' });
+      expect(postRes.status).toBe(401);
+
+      const putRes = await request(app).put(`/api/events/${eventId}`).send({ name: 'Unauth' });
+      expect(putRes.status).toBe(401);
+
+      const delRes = await request(app).delete(`/api/events/${eventId}`);
+      expect(delRes.status).toBe(401);
+
+      const seatsRes = await request(app)
+        .post(`/api/events/${eventId}/add-seats`)
+        .send({ seats: 5 });
+      expect(seatsRes.status).toBe(401);
+
+      const unchanged = await Event.findById(eventId);
+      expect(unchanged.name).toBe('Auth Check Event');
+      expect(unchanged.totalSeats).toBe(20);
+    });
+  });
 });
