@@ -1,6 +1,7 @@
 const express = require('express');
 const { body } = require('express-validator');
 const eventController = require('../controllers/eventController');
+const bookingController = require('../controllers/bookingController');
 const { authenticate, authorize } = require('../middleware/authMiddleware');
 const { EVENT_CATEGORIES } = require('../models/Event');
 
@@ -49,6 +50,9 @@ const addSeatsValidation = [
 router.get('/search', eventController.searchEvents);
 router.get('/', eventController.getUpcomingEvents);
 router.get('/:id', eventController.getEventById);
+
+// Authenticated user booking route
+router.post('/:id/book', authenticate, bookingController.bookTickets);
 
 // Admin-only routes
 router.post('/', authenticate, authorize('admin'), createEventValidation, eventController.createEvent);
