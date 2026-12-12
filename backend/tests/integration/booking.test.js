@@ -222,6 +222,24 @@ describe('Booking Management API (Integration)', () => {
       expect(bookingsCount).toBe(0);
     });
 
+    test('rejects booking 1 ticket when event has 0 available seats', async () => {
+      const event = await createEvent({ totalSeats: 5, availableSeats: 0 });
+
+      const res = await request(app)
+        .post(`/api/events/${event._id}/book`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ quantity: 1 });
+
+      expect(res.status).toBe(400);
+      expect(res.body.message).toMatch(/insufficient seats/i);
+
+      const updatedEvent = await Event.findById(event._id);
+      expect(updatedEvent.availableSeats).toBe(0);
+
+      const bookingsCount = await Booking.countDocuments({});
+      expect(bookingsCount).toBe(0);
+    });
+
     test('rejects booking for past events', async () => {
       const event = await createEvent({ date: pastDate(2) });
 
