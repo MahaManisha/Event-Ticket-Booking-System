@@ -25,44 +25,55 @@ const bookTickets = async (userId, eventId, quantity) => {
   }
 
   const validQty = validateQuantity(quantity);
-  const now = new Date();
-
-  const updatedEvent = await Event.findOneAndUpdate(
-    {
-      _id: eventId,
-      date: { $gt: now },
-      availableSeats: { $gte: validQty },
-    },
-    { $inc: { availableSeats: -validQty } },
-    { returnDocument: 'after' }
-  );
-
-  if (!updatedEvent) {
-    const existingEvent = await Event.findById(eventId);
-    if (!existingEvent) {
-      throw createHttpError('Event not found', 404);
-    }
-    if (new Date(existingEvent.date) <= now) {
-      throw createHttpError('Cannot book tickets for a past event', 400);
-    }
-    throw createHttpError('Insufficient seats available', 400);
-  }
-
-  const totalPrice = calculateTotalPrice(updatedEvent.ticketPrice, validQty);
+  const session = await mongoose.startSession();
+  let createdBooking;
 
   try {
-    const booking = await Booking.create({
-      user: userId,
-      event: eventId,
-      quantity: validQty,
-      totalPrice,
-      status: 'confirmed',
+    await session.withTransaction(async () => {
+      const now = new Date();
+
+      const updatedEvent = await Event.findOneAndUpdate(
+        {
+          _id: eventId,
+          date: { $gt: now },
+          availableSeats: { $gte: validQty },
+        },
+        { $inc: { availableSeats: -validQty } },
+        { returnDocument: 'after', session }
+      );
+
+      if (!updatedEvent) {
+        const existingEvent = await Event.findById(eventId).session(session);
+        if (!existingEvent) {
+          throw createHttpError('Event not found', 404);
+        }
+        if (new Date(existingEvent.date) <= now) {
+          throw createHttpError('Cannot book tickets for a past event', 400);
+        }
+        throw createHttpError('Insufficient seats available', 400);
+      }
+
+      const totalPrice = calculateTotalPrice(updatedEvent.ticketPrice, validQty);
+
+      const [booking] = await Booking.create(
+        [
+          {
+            user: userId,
+            event: eventId,
+            quantity: validQty,
+            totalPrice,
+            status: 'confirmed',
+          },
+        ],
+        { session }
+      );
+
+      createdBooking = booking;
     });
-    return booking;
-  } catch (err) {
-    // Compensate if booking creation fails after seat decrement
-    await Event.findByIdAndUpdate(eventId, { $inc: { availableSeats: validQty } });
-    throw err;
+
+    return createdBooking;
+  } finally {
+    await session.endSession();
   }
 };
 
@@ -80,51 +91,62 @@ const cancelBooking = async (userId, bookingId) => {
     throw createHttpError('Invalid booking ID format', 400);
   }
 
-  const booking = await Booking.findById(bookingId);
-  if (!booking) {
-    throw createHttpError('Booking not found', 404);
-  }
+  const session = await mongoose.startSession();
+  let cancelledBooking;
 
-  if (String(booking.user) !== String(userId)) {
-    throw createHttpError('Forbidden: you can only cancel your own bookings', 403);
-  }
+  try {
+    await session.withTransaction(async () => {
+      const booking = await Booking.findById(bookingId).session(session);
+      if (!booking) {
+        throw createHttpError('Booking not found', 404);
+      }
 
-  if (booking.status === 'cancelled') {
-    throw createHttpError('Booking is already cancelled', 400);
-  }
+      if (String(booking.user) !== String(userId)) {
+        throw createHttpError('Forbidden: you can only cancel your own bookings', 403);
+      }
 
-  const event = await Event.findById(booking.event);
-  if (event && new Date(event.date) <= new Date()) {
-    throw createHttpError('Cannot cancel booking after the event has started', 400);
-  }
+      if (booking.status === 'cancelled') {
+        throw createHttpError('Booking is already cancelled', 400);
+      }
 
-  const cancelledBooking = await Booking.findOneAndUpdate(
-    { _id: bookingId, status: 'confirmed' },
-    { $set: { status: 'cancelled' } },
-    { returnDocument: 'after' }
-  );
+      const event = await Event.findById(booking.event).session(session);
+      if (event && new Date(event.date) <= new Date()) {
+        throw createHttpError('Cannot cancel booking after the event has started', 400);
+      }
 
-  if (!cancelledBooking) {
-    throw createHttpError('Booking is already cancelled', 400);
-  }
+      const updatedBooking = await Booking.findOneAndUpdate(
+        { _id: bookingId, status: 'confirmed' },
+        { $set: { status: 'cancelled' } },
+        { returnDocument: 'after', session }
+      );
 
-  if (event) {
-    await Event.findByIdAndUpdate(
-      booking.event,
-      [
-        {
-          $set: {
-            availableSeats: {
-              $min: ['$totalSeats', { $add: ['$availableSeats', booking.quantity] }],
+      if (!updatedBooking) {
+        throw createHttpError('Booking is already cancelled', 400);
+      }
+
+      if (event) {
+        await Event.findByIdAndUpdate(
+          booking.event,
+          [
+            {
+              $set: {
+                availableSeats: {
+                  $min: ['$totalSeats', { $add: ['$availableSeats', booking.quantity] }],
+                },
+              },
             },
-          },
-        },
-      ],
-      { returnDocument: 'after', updatePipeline: true }
-    );
-  }
+          ],
+          { returnDocument: 'after', updatePipeline: true, session }
+        );
+      }
 
-  return cancelledBooking;
+      cancelledBooking = updatedBooking;
+    });
+
+    return cancelledBooking;
+  } finally {
+    await session.endSession();
+  }
 };
 
 module.exports = {

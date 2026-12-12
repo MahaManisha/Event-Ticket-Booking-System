@@ -424,5 +424,84 @@ describe('Booking Management API (Integration)', () => {
       const res = await request(app).post(`/api/bookings/${fakeId}/cancel`);
       expect(res.status).toBe(401);
     });
+
+    test('handles concurrent cancellation requests for the same booking without double-restoring seats', async () => {
+      const event = await createEvent({ totalSeats: 10, availableSeats: 10 });
+      const bookRes = await request(app)
+        .post(`/api/events/${event._id}/book`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ quantity: 4 });
+
+      const bookingId = bookRes.body.booking._id;
+
+      const cancelRequests = Array.from({ length: 3 }, () =>
+        request(app)
+          .post(`/api/bookings/${bookingId}/cancel`)
+          .set('Authorization', `Bearer ${userToken}`)
+      );
+
+      const responses = await Promise.all(cancelRequests);
+      const successes = responses.filter((r) => r.status === 200);
+      const failures = responses.filter((r) => r.status === 400);
+
+      expect(successes.length).toBe(1);
+      expect(failures.length).toBe(2);
+
+      const updatedEvent = await Event.findById(event._id);
+      expect(updatedEvent.availableSeats).toBe(10);
+    });
+
+    test('rolls back booking status if seat restoration fails during cancellation', async () => {
+      const event = await createEvent({ totalSeats: 10, availableSeats: 10 });
+      const bookRes = await request(app)
+        .post(`/api/events/${event._id}/book`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ quantity: 3 });
+
+      const bookingId = bookRes.body.booking._id;
+
+      const spy = jest
+        .spyOn(Event, 'findByIdAndUpdate')
+        .mockRejectedValueOnce(new Error('Simulated seat restoration failure'));
+
+      const cancelRes = await request(app)
+        .post(`/api/bookings/${bookingId}/cancel`)
+        .set('Authorization', `Bearer ${userToken}`);
+
+      spy.mockRestore();
+
+      expect(cancelRes.status).toBe(500);
+
+      const persistedBooking = await Booking.findById(bookingId);
+      expect(persistedBooking.status).toBe('confirmed');
+
+      const updatedEvent = await Event.findById(event._id);
+      expect(updatedEvent.availableSeats).toBe(7);
+    });
+  });
+
+  describe('Transaction rollback on booking creation failure', () => {
+    test('rolls back seat decrement if Booking.create fails', async () => {
+      const event = await createEvent({ totalSeats: 10, availableSeats: 10 });
+
+      const spy = jest
+        .spyOn(Booking, 'create')
+        .mockRejectedValueOnce(new Error('Simulated booking persistence failure'));
+
+      const res = await request(app)
+        .post(`/api/events/${event._id}/book`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ quantity: 4 });
+
+      spy.mockRestore();
+
+      expect(res.status).toBe(500);
+
+      const updatedEvent = await Event.findById(event._id);
+      expect(updatedEvent.availableSeats).toBe(10);
+
+      const bookingsCount = await Booking.countDocuments({});
+      expect(bookingsCount).toBe(0);
+    });
   });
 });
