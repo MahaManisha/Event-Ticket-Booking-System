@@ -67,14 +67,12 @@ export default function EventForm({
       imageUrl: imageUrl.trim() || undefined,
     };
 
-    if (!isEdit) {
-      const seatsNum = Number(totalSeats);
-      if (!totalSeats || !Number.isInteger(seatsNum) || seatsNum < 1) {
-        setValidationError('Total seats must be a positive whole number');
-        return;
-      }
-      payload.totalSeats = seatsNum;
+    const seatsNum = Number(totalSeats);
+    if (!totalSeats || !Number.isInteger(seatsNum) || seatsNum < 1) {
+      setValidationError('Total seats must be a positive whole number');
+      return;
     }
+    payload.totalSeats = seatsNum;
 
     onSubmit(payload);
   };
@@ -206,24 +204,22 @@ export default function EventForm({
           />
         </div>
 
-        {!isEdit && (
-          <div>
-            <label htmlFor="evt-seats" className="block text-sm font-medium text-[#1C1B1A] mb-1">
-              Total Seats
-            </label>
-            <input
-              id="evt-seats"
-              type="number"
-              min="1"
-              step="1"
-              value={totalSeats}
-              onChange={(e) => setTotalSeats(e.target.value)}
-              placeholder="100"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E3DC] bg-[#FAF8F5] text-sm"
-              required
-            />
-          </div>
-        )}
+        <div>
+          <label htmlFor="evt-seats" className="block text-sm font-medium text-[#1C1B1A] mb-1">
+            Total Seats
+          </label>
+          <input
+            id="evt-seats"
+            type="number"
+            min="1"
+            step="1"
+            value={totalSeats}
+            onChange={(e) => setTotalSeats(e.target.value)}
+            placeholder="100"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8E3DC] bg-[#FAF8F5] text-sm"
+            required
+          />
+        </div>
       </div>
 
       <div>

@@ -93,8 +93,46 @@ const updateEvent = async (id, updates) => {
   }
 
   try {
+    if (updates.totalSeats !== undefined) {
+      const newTotal = updates.totalSeats;
+      if (typeof newTotal !== 'number' || !Number.isInteger(newTotal) || newTotal < 1) {
+        throw createHttpError('Total seats must be a positive integer', 400);
+      }
+
+      const session = await mongoose.startSession();
+      let updatedEvent;
+      try {
+        await session.withTransaction(async () => {
+          const existing = await Event.findById(id).session(session);
+          if (!existing) {
+            throw createHttpError('Event not found', 404);
+          }
+
+          const bookedSeats = existing.totalSeats - existing.availableSeats;
+          if (newTotal < bookedSeats) {
+            throw createHttpError(
+              `Total seats cannot be less than booked seats (${bookedSeats})`,
+              400
+            );
+          }
+
+          sanitizedUpdates.totalSeats = newTotal;
+          sanitizedUpdates.availableSeats = newTotal - bookedSeats;
+
+          updatedEvent = await Event.findByIdAndUpdate(id, sanitizedUpdates, {
+            returnDocument: 'after',
+            runValidators: true,
+            session,
+          });
+        });
+        return updatedEvent;
+      } finally {
+        await session.endSession();
+      }
+    }
+
     const event = await Event.findByIdAndUpdate(id, sanitizedUpdates, {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     });
     if (!event) {

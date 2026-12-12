@@ -38,6 +38,10 @@ const updateEventValidation = [
     .optional()
     .isFloat({ min: 0 })
     .withMessage('Ticket price must be a non-negative number'),
+  body('totalSeats')
+    .optional()
+    .isInt({ min: 1 })
+    .withMessage('Total seats must be a positive integer'),
 ];
 
 const addSeatsValidation = [

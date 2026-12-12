@@ -224,6 +224,119 @@ describe('Event Management API (Integration)', () => {
       const res = await request(app).get('/api/events/invalid-id-123');
       expect(res.status).toBe(400);
     });
+
+    test('increases totalSeats and adjusts availableSeats while preserving bookedSeats', async () => {
+      const created = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          eventCode: 'CAP-101',
+          name: 'Capacity Event',
+          description: 'Test capacity',
+          venue: 'Main Hall',
+          category: 'Concert',
+          date: futureDate(10),
+          ticketPrice: 50,
+          totalSeats: 200,
+        });
+
+      const eventId = created.body.event._id;
+      await Event.findByIdAndUpdate(eventId, { availableSeats: 120 }); // 80 booked
+
+      const res = await request(app)
+        .put(`/api/events/${eventId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ totalSeats: 250 });
+
+      expect(res.status).toBe(200);
+      expect(res.body.event.totalSeats).toBe(250);
+      expect(res.body.event.availableSeats).toBe(170);
+    });
+
+    test('decreases totalSeats and adjusts availableSeats while preserving bookedSeats', async () => {
+      const created = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          eventCode: 'CAP-102',
+          name: 'Capacity Event 2',
+          description: 'Test capacity',
+          venue: 'Main Hall',
+          category: 'Concert',
+          date: futureDate(10),
+          ticketPrice: 50,
+          totalSeats: 200,
+        });
+
+      const eventId = created.body.event._id;
+      await Event.findByIdAndUpdate(eventId, { availableSeats: 120 }); // 80 booked
+
+      const res = await request(app)
+        .put(`/api/events/${eventId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ totalSeats: 150 });
+
+      expect(res.status).toBe(200);
+      expect(res.body.event.totalSeats).toBe(150);
+      expect(res.body.event.availableSeats).toBe(70);
+    });
+
+    test('rejects reducing totalSeats below bookedSeats', async () => {
+      const created = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          eventCode: 'CAP-103',
+          name: 'Capacity Event 3',
+          description: 'Test capacity',
+          venue: 'Main Hall',
+          category: 'Concert',
+          date: futureDate(10),
+          ticketPrice: 50,
+          totalSeats: 200,
+        });
+
+      const eventId = created.body.event._id;
+      await Event.findByIdAndUpdate(eventId, { availableSeats: 120 }); // 80 booked
+
+      const res = await request(app)
+        .put(`/api/events/${eventId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ totalSeats: 70 });
+
+      expect(res.status).toBe(400);
+      expect(res.body.message).toMatch(/booked/i);
+
+      const unchanged = await Event.findById(eventId);
+      expect(unchanged.totalSeats).toBe(200);
+      expect(unchanged.availableSeats).toBe(120);
+    });
+
+    test('rejects zero, negative, and decimal totalSeats on update', async () => {
+      const created = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          eventCode: 'CAP-104',
+          name: 'Capacity Event 4',
+          description: 'Test capacity',
+          venue: 'Main Hall',
+          category: 'Concert',
+          date: futureDate(10),
+          ticketPrice: 50,
+          totalSeats: 50,
+        });
+
+      const eventId = created.body.event._id;
+
+      for (const badSeats of [0, -10, 12.5]) {
+        const res = await request(app)
+          .put(`/api/events/${eventId}`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ totalSeats: badSeats });
+        expect(res.status).toBe(400);
+      }
+    });
   });
 
   describe('PUT /api/events/:id', () => {
@@ -292,6 +405,119 @@ describe('Event Management API (Integration)', () => {
         .send({ ticketPrice: -5 });
 
       expect(res.status).toBe(400);
+    });
+
+    test('increases totalSeats and adjusts availableSeats while preserving bookedSeats', async () => {
+      const created = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          eventCode: 'CAP-101',
+          name: 'Capacity Event',
+          description: 'Test capacity',
+          venue: 'Main Hall',
+          category: 'Concert',
+          date: futureDate(10),
+          ticketPrice: 50,
+          totalSeats: 200,
+        });
+
+      const eventId = created.body.event._id;
+      await Event.findByIdAndUpdate(eventId, { availableSeats: 120 }); // 80 booked
+
+      const res = await request(app)
+        .put(`/api/events/${eventId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ totalSeats: 250 });
+
+      expect(res.status).toBe(200);
+      expect(res.body.event.totalSeats).toBe(250);
+      expect(res.body.event.availableSeats).toBe(170);
+    });
+
+    test('decreases totalSeats and adjusts availableSeats while preserving bookedSeats', async () => {
+      const created = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          eventCode: 'CAP-102',
+          name: 'Capacity Event 2',
+          description: 'Test capacity',
+          venue: 'Main Hall',
+          category: 'Concert',
+          date: futureDate(10),
+          ticketPrice: 50,
+          totalSeats: 200,
+        });
+
+      const eventId = created.body.event._id;
+      await Event.findByIdAndUpdate(eventId, { availableSeats: 120 }); // 80 booked
+
+      const res = await request(app)
+        .put(`/api/events/${eventId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ totalSeats: 150 });
+
+      expect(res.status).toBe(200);
+      expect(res.body.event.totalSeats).toBe(150);
+      expect(res.body.event.availableSeats).toBe(70);
+    });
+
+    test('rejects reducing totalSeats below bookedSeats', async () => {
+      const created = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          eventCode: 'CAP-103',
+          name: 'Capacity Event 3',
+          description: 'Test capacity',
+          venue: 'Main Hall',
+          category: 'Concert',
+          date: futureDate(10),
+          ticketPrice: 50,
+          totalSeats: 200,
+        });
+
+      const eventId = created.body.event._id;
+      await Event.findByIdAndUpdate(eventId, { availableSeats: 120 }); // 80 booked
+
+      const res = await request(app)
+        .put(`/api/events/${eventId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ totalSeats: 70 });
+
+      expect(res.status).toBe(400);
+      expect(res.body.message).toMatch(/booked/i);
+
+      const unchanged = await Event.findById(eventId);
+      expect(unchanged.totalSeats).toBe(200);
+      expect(unchanged.availableSeats).toBe(120);
+    });
+
+    test('rejects zero, negative, and decimal totalSeats on update', async () => {
+      const created = await request(app)
+        .post('/api/events')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          eventCode: 'CAP-104',
+          name: 'Capacity Event 4',
+          description: 'Test capacity',
+          venue: 'Main Hall',
+          category: 'Concert',
+          date: futureDate(10),
+          ticketPrice: 50,
+          totalSeats: 50,
+        });
+
+      const eventId = created.body.event._id;
+
+      for (const badSeats of [0, -10, 12.5]) {
+        const res = await request(app)
+          .put(`/api/events/${eventId}`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ totalSeats: badSeats });
+        expect(res.status).toBe(400);
+      }
     });
   });
 

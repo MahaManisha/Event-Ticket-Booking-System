@@ -220,24 +220,29 @@ describe('Admin Dashboard & Management (TDD)', () => {
       });
     });
 
-    it('prepopulates Edit Event form and submits updates', async () => {
+    it('prepopulates Edit Event form including totalSeats and submits updates', async () => {
       localStorage.setItem('eventora_token', 'admin-token');
       authService.getMe.mockResolvedValue({ user: adminUser });
       eventService.updateEvent.mockResolvedValue({
-        event: { ...mockEvents[0], name: 'Summer Jazz Night Updated' },
+        event: { ...mockEvents[0], name: 'Summer Jazz Night Updated', totalSeats: 150 },
       });
 
       renderAt('/admin/events/evt1/edit');
       const nameInput = await screen.findByDisplayValue('Summer Jazz Night');
+      const seatsInput = screen.getByLabelText(/total seats/i);
+      expect(seatsInput).toHaveValue(100);
+
       await userEvent.clear(nameInput);
       await userEvent.type(nameInput, 'Summer Jazz Night Updated');
+      await userEvent.clear(seatsInput);
+      await userEvent.type(seatsInput, '150');
 
       await userEvent.click(screen.getByRole('button', { name: /save changes/i }));
 
       await waitFor(() => {
         expect(eventService.updateEvent).toHaveBeenCalledWith(
           'evt1',
-          expect.objectContaining({ name: 'Summer Jazz Night Updated' })
+          expect.objectContaining({ name: 'Summer Jazz Night Updated', totalSeats: 150 })
         );
       });
     });
