@@ -6,9 +6,11 @@ import App from '../App';
 import { AuthProvider } from '../context/AuthContext';
 import * as eventService from '../services/eventService';
 import * as authService from '../services/authService';
+import * as adminService from '../services/adminService';
 
 vi.mock('../services/eventService');
 vi.mock('../services/authService');
+vi.mock('../services/adminService');
 
 const adminUser = {
   _id: 'adm1',
@@ -68,6 +70,33 @@ describe('Admin Dashboard & Management (TDD)', () => {
     eventService.searchEvents.mockResolvedValue({ events: mockEvents });
     eventService.getEventById.mockResolvedValue({ event: mockEvents[0] });
     authService.getMe.mockRejectedValue(new Error('No token'));
+    adminService.getDashboardAnalytics.mockResolvedValue({
+      stats: {
+        totalEvents: 2,
+        upcomingEvents: 2,
+        registeredUsers: 12,
+        totalBookings: 15,
+        confirmedBookings: 11,
+        totalCapacity: 300,
+        availableSeats: 160,
+      },
+      eventOverview: [
+        {
+          ...mockEvents[0],
+          totalBookings: 10,
+          confirmedBookings: 8,
+          cancelledBookings: 2,
+          confirmedTicketsBooked: 20,
+        },
+        {
+          ...mockEvents[1],
+          totalBookings: 5,
+          confirmedBookings: 3,
+          cancelledBookings: 2,
+          confirmedTicketsBooked: 10,
+        },
+      ],
+    });
   });
 
   describe('Admin Authentication & Protection', () => {
@@ -114,10 +143,113 @@ describe('Admin Dashboard & Management (TDD)', () => {
       authService.getMe.mockResolvedValue({ user: adminUser });
 
       renderAt('/admin');
-      expect(await screen.findByText('300')).toBeInTheDocument(); // totalSeats: 100 + 200
-      expect(screen.getByText('160')).toBeInTheDocument(); // availableSeats: 40 + 120
-      expect(screen.getByText('Concert')).toBeInTheDocument();
-      expect(screen.getByText('Conference')).toBeInTheDocument();
+      expect(await screen.findByText('300')).toBeInTheDocument(); // totalCapacity
+      expect(screen.getByText('Total Events')).toBeInTheDocument();
+      expect(screen.getByText('12')).toBeInTheDocument(); // registeredUsers
+      expect(screen.getByText('15')).toBeInTheDocument(); // totalBookings
+      expect(screen.getByText('11')).toBeInTheDocument(); // confirmedBookings
+      expect(screen.getByText('Event Booking Overview')).toBeInTheDocument();
+      expect(screen.getAllByText('Concert').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Conference').length).toBeGreaterThan(0);
+    });
+
+    it('opens View Bookings modal and filters customer bookings', async () => {
+      localStorage.setItem('eventora_token', 'admin-token');
+      authService.getMe.mockResolvedValue({ user: adminUser });
+      adminService.getEventBookings.mockResolvedValue({
+        event: mockEvents[0],
+        bookings: [
+          {
+            _id: 'b1',
+            bookingReference: 'REF00001',
+            customerName: 'Alice Customer',
+            customerEmail: 'alice@example.com',
+            quantity: 2,
+            totalPrice: 100,
+            bookingDate: '2026-12-10T00:00:00.000Z',
+            status: 'confirmed',
+          },
+          {
+            _id: 'b2',
+            bookingReference: 'REF00002',
+            customerName: 'Bob Customer',
+            customerEmail: 'bob@example.com',
+            quantity: 1,
+            totalPrice: 50,
+            bookingDate: '2026-12-11T00:00:00.000Z',
+            status: 'cancelled',
+          },
+        ],
+      });
+
+      renderAt('/admin');
+      const viewButtons = await screen.findAllByRole('button', { name: /view bookings/i });
+      await userEvent.click(viewButtons[0]);
+
+      expect(await screen.findByText('Alice Customer')).toBeInTheDocument();
+      expect(screen.getByText('Bob Customer')).toBeInTheDocument();
+
+      await userEvent.type(screen.getByPlaceholderText(/search by customer name/i), 'Alice');
+      expect(screen.getByText('Alice Customer')).toBeInTheDocument();
+      expect(screen.queryByText('Bob Customer')).toBeNull();
+    });
+  });
+
+  describe('Manage Users (/admin/users)', () => {
+    it('renders registered customers, supports search, and opens CustomerBookingsModal', async () => {
+      localStorage.setItem('eventora_token', 'admin-token');
+      authService.getMe.mockResolvedValue({ user: adminUser });
+      adminService.getCustomers.mockResolvedValue({
+        users: [
+          {
+            _id: 'u1',
+            name: 'Alice Customer',
+            email: 'alice@example.com',
+            createdAt: '2026-12-01T00:00:00.000Z',
+            totalBookings: 2,
+            confirmedBookings: 1,
+            cancelledBookings: 1,
+          },
+          {
+            _id: 'u2',
+            name: 'Bob Customer',
+            email: 'bob@example.com',
+            createdAt: '2026-12-02T00:00:00.000Z',
+            totalBookings: 0,
+            confirmedBookings: 0,
+            cancelledBookings: 0,
+          },
+        ],
+      });
+      adminService.getCustomerBookings.mockResolvedValue({
+        customer: { _id: 'u1', name: 'Alice Customer', email: 'alice@example.com' },
+        bookings: [
+          {
+            _id: 'cb1',
+            bookingReference: 'REF10001',
+            eventName: 'Summer Rock Fest',
+            eventCode: 'EVT-1001',
+            quantity: 2,
+            totalPrice: 100,
+            bookingDate: '2026-12-10T00:00:00.000Z',
+            status: 'confirmed',
+          },
+        ],
+      });
+
+      renderAt('/admin/users');
+      expect(await screen.findByText('Alice Customer')).toBeInTheDocument();
+      expect(screen.getByText('Bob Customer')).toBeInTheDocument();
+
+      await userEvent.type(screen.getByPlaceholderText(/search customers/i), 'Alice');
+      expect(screen.getByText('Alice Customer')).toBeInTheDocument();
+      expect(screen.queryByText('Bob Customer')).toBeNull();
+
+      const viewBtn = screen.getByRole('button', { name: /view bookings/i });
+      await userEvent.click(viewBtn);
+
+      expect(await screen.findByText('Summer Rock Fest')).toBeInTheDocument();
+      expect(screen.getByText('REF10001')).toBeInTheDocument();
     });
   });
 

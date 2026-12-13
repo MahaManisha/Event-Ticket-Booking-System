@@ -23,12 +23,14 @@ export default function Navbar() {
   const isHome = pathname === '/';
   const isExplore = pathname === '/events' || pathname.startsWith('/events/');
   const isBookings = pathname === '/my-bookings';
-  const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
+  const isAdminDashboard = pathname === '/admin';
+  const isAdminEvents = pathname === '/admin/events' || pathname.startsWith('/admin/events/');
+  const isAdminUser = isAuthenticated && user?.role === 'admin';
 
   return (
     <header className="sticky top-0 z-40 bg-[#FAF8F5]/95 backdrop-blur border-b border-[#E8E3DC]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2.5 group">
+        <Link to={isAdminUser ? '/admin' : '/'} className="flex items-center gap-2.5 group">
           <div className="w-9 h-9 rounded-xl bg-[#D94E28] text-white flex items-center justify-center shadow-sm group-hover:bg-[#B83D1B] transition-colors">
             <Ticket className="w-5 h-5" />
           </div>
@@ -44,33 +46,58 @@ export default function Navbar() {
 
         {/* Desktop Nav */}
         <nav className="hidden md:flex items-center gap-7">
-          <Link to="/" aria-current={isHome ? 'page' : undefined} className={navClass(isHome)}>
-            Home
-          </Link>
-          <Link
-            to="/events"
-            aria-current={isExplore ? 'page' : undefined}
-            className={navClass(isExplore)}
-          >
-            Explore Events
-          </Link>
-          {isAuthenticated && (
-            <Link
-              to="/my-bookings"
-              aria-current={isBookings ? 'page' : undefined}
-              className={navClass(isBookings)}
-            >
-              My Bookings
-            </Link>
-          )}
-          {isAuthenticated && user?.role === 'admin' && (
-            <Link
-              to="/admin"
-              aria-current={isAdmin ? 'page' : undefined}
-              className={navClass(isAdmin)}
-            >
-              Admin Dashboard
-            </Link>
+          {isAdminUser ? (
+            <>
+              <Link
+                to="/admin"
+                aria-current={isAdminDashboard ? 'page' : undefined}
+                className={navClass(isAdminDashboard)}
+              >
+                Admin Dashboard
+              </Link>
+              <Link
+                to="/admin/events"
+                aria-current={isAdminEvents ? 'page' : undefined}
+                className={navClass(isAdminEvents)}
+              >
+                Manage Events
+              </Link>
+              <Link
+                to="/admin/events/create"
+                className={navClass(pathname === '/admin/events/create')}
+              >
+                Create Event
+              </Link>
+              <Link
+                to="/admin/users"
+                aria-current={pathname === '/admin/users' ? 'page' : undefined}
+                className={navClass(pathname === '/admin/users')}
+              >
+                Manage Users
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link to="/" aria-current={isHome ? 'page' : undefined} className={navClass(isHome)}>
+                Home
+              </Link>
+              <Link
+                to="/events"
+                aria-current={isExplore ? 'page' : undefined}
+                className={navClass(isExplore)}
+              >
+                Explore Events
+              </Link>
+              {isAuthenticated && (
+                <Link
+                  to="/my-bookings"
+                  aria-current={isBookings ? 'page' : undefined}
+                  className={navClass(isBookings)}
+                >
+                  My Bookings
+                </Link>
+              )}
+            </>
           )}
         </nav>
 

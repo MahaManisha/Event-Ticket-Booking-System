@@ -4,6 +4,7 @@ import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminProtectedRoute from './components/AdminProtectedRoute';
 import Home from './pages/Home';
+import ExploreEvents from './pages/ExploreEvents';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import EventDetails from './pages/EventDetails';
@@ -12,6 +13,7 @@ import AdminDashboard from './pages/AdminDashboard';
 import AdminEvents from './pages/AdminEvents';
 import CreateEvent from './pages/CreateEvent';
 import EditEvent from './pages/EditEvent';
+import AdminUsers from './pages/AdminUsers';
 import NotFound from './pages/NotFound';
 
 function App() {
@@ -21,7 +23,7 @@ function App() {
       <main className="flex-1">
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/events" element={<Home />} />
+          <Route path="/events" element={<ExploreEvents />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/events/:id" element={<EventDetails />} />
@@ -62,6 +64,14 @@ function App() {
             element={
               <AdminProtectedRoute>
                 <EditEvent />
+              </AdminProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/users"
+            element={
+              <AdminProtectedRoute>
+                <AdminUsers />
               </AdminProtectedRoute>
             }
           />
