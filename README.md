@@ -175,10 +175,10 @@ npm run build
 
 ## My AI Usage
 
-- **AI Tools Used**: Antigravity (coding assistant) was used throughout Milestones 1–6.
-- **How AI Assisted**: Assisted with scaffolding Express/Mongoose models and services, implementing React + Tailwind CSS components, diagnosing MongoDB Atlas transaction and environment configuration issues, and writing comprehensive unit and integration tests.
-- **TDD Workflow**: Every feature and bug fix followed strict Red → Green → Refactor—tests were written and observed failing before implementing or fixing production code.
-- **Human Review & Verification**: All generated code, database safety guards (`eventora` vs `eventora_test`), security rules (RBAC, ownership, overbooking prevention), and UI flows were reviewed and verified through live local testing and full test suite runs.
+- **AI Tools Used**: Google Antigravity (coding assistant) was used throughout Milestones 1–6. See [AI_ASSISTANCE.md](AI_ASSISTANCE.md) for the full disclosure of responsibilities and Git history transparency.
+- **Exported Session Transcripts**: The 4 Google Antigravity session records are preserved in [`prompts/`](prompts/README.md) (`antigravity-session-01.jsonl` through `antigravity-session-04.jsonl`, with credentials and local paths redacted).
+- **Learning Reference (Non-Transcript)**: [prompts/chatgpt-learning-assistance.md](prompts/chatgpt-learning-assistance.md) provides an illustrative conceptual learning guide; no actual ChatGPT conversation transcripts are included.
+- **TDD Workflow & Human Review**: Every feature and bug fix followed strict Red → Green → Refactor, and all generated code, database safety guards (`eventora` vs `eventora_test`), security rules, and UI flows were reviewed and verified by the developer.
 
 ## Application Screenshots
 
