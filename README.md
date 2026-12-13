@@ -179,3 +179,29 @@ npm run build
 - **How AI Assisted**: Assisted with scaffolding Express/Mongoose models and services, implementing React + Tailwind CSS components, diagnosing MongoDB Atlas transaction and environment configuration issues, and writing comprehensive unit and integration tests.
 - **TDD Workflow**: Every feature and bug fix followed strict Red → Green → Refactor—tests were written and observed failing before implementing or fixing production code.
 - **Human Review & Verification**: All generated code, database safety guards (`eventora` vs `eventora_test`), security rules (RBAC, ownership, overbooking prevention), and UI flows were reviewed and verified through live local testing and full test suite runs.
+
+## Application Screenshots
+
+### 1. Home Page (Public)
+![Eventora Home Page](screenshots/01-home-page.jpg)
+
+### 2. Explore Events Page
+![Explore Events Page](screenshots/02-explore-events.jpg)
+
+### 3. Event Details Page (Public)
+![Event Details Public View](screenshots/03-event-details-public.jpg)
+
+### 4. Booking Confirmed (Customer)
+![Booking Confirmed](screenshots/04-booking-confirmed.jpg)
+
+### 5. My Bookings Page (Customer)
+![My Bookings Page](screenshots/05-my-bookings.png)
+
+### 6. Cancel Booking Confirmation Modal
+![Cancel Booking Confirmation Modal](screenshots/06-cancel-booking-modal.png)
+
+### 7. Admin Dashboard
+![Admin Dashboard](screenshots/07-admin-dashboard.png)
+
+### 8. Admin Manage Events Page
+![Admin Manage Events Page](screenshots/08-admin-manage-events.png)
