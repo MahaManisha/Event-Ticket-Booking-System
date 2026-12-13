@@ -1,34 +1,43 @@
 # AI Assistance Disclosure
 
-This document transparently discloses how **Google Antigravity** was used during the development of **Eventora (Event Discovery & Ticket Booking System)** for the Incubyte assessment.
+During the development of **Eventora – Event Discovery & Ticket Booking System**, I used AI tools, including Google Antigravity and ChatGPT, as learning and development assistants.
 
-## Division of Responsibilities
+## How I Used AI Assistance
 
-### Developer (MahaManisha)
-- Defined all product requirements, milestone goals, and acceptance criteria.
-- Made architectural, database, and UI/UX decisions.
-- Configured and verified the MongoDB Atlas cluster (`eventora` and `eventora_test`) and managed local `.env` files.
-- Reviewed all generated code, test results, screenshots, and documentation before approving changes.
-- Managed GitHub repository setup, branch synchronization, and milestone sign-offs.
+### Google Antigravity
+- Used it to understand project requirements and break the application into manageable milestones.
+- Took guidance on project structure, technology choices and implementation approaches.
+- Used it for assistance with backend and frontend development.
+- Took help understanding errors, debugging issues and improving existing functionality.
+- Used it to generate and run test cases and verify application behaviour.
+- Took assistance with documentation and Git-related workflows.
 
-### AI Assistant (Google Antigravity)
-- Assisted in breaking down requirements into incremental milestones (Authentication, Event Management, Booking Management, Frontend, Admin Analytics, Manage Users).
-- Suggested Express/Mongoose/React/Tailwind architecture and TDD test structures.
-- Generated backend and frontend implementation code, unit tests, and integration tests.
-- Helped debug environment, database connection, transaction, and UI layout issues.
-- Assisted with code refactoring, documentation (`README.md`, `TEST_REPORT.md`), and Git workflows.
+### ChatGPT
+- Used it to understand technical concepts related to React, Node.js, Express and MongoDB.
+- Asked questions about REST APIs, authentication, authorization and database relationships.
+- Used it to clarify TDD concepts, testing strategies and application architecture.
+- Took guidance on debugging approaches, Git commands and project documentation.
+- Used it as a learning assistant to understand the concepts and technologies involved in Eventora.
 
-## Conversation History (`prompts/`)
-The original Google Antigravity session transcripts were copied into JSONL files, with sensitive credentials and local paths redacted for security, and are preserved in [`prompts/`](prompts/README.md):
-- `prompts/antigravity-session-01.jsonl`
-- `prompts/antigravity-session-02.jsonl`
-- `prompts/antigravity-session-03.jsonl`
-- `prompts/antigravity-session-04.jsonl`
+## Developer's Role
 
-- **ChatGPT conversation history**: Pending (not yet exported/included).
+I defined the project requirements, provided instructions, made development and UI/UX decisions, configured the database, reviewed implementation results, tested application functionality and managed the GitHub repository.
 
-## Git History & Co-Authorship Transparency
-- **22 commits** exist on `main` (`1eb2718` through `6d748f1`).
-- **2 commits** (`9fa0558`, `6d748f1`) include an explicit `Co-authored-by:` trailer.
-- **20 earlier commits** (`1eb2718` through `c47b44a`) were created without a `Co-authored-by:` trailer; existing commit history has been preserved without rewriting or force-pushing.
-- All future AI-assisted commits will include the required `Co-authored-by:` trailer.
+AI tools were used to support my learning and development process. I remain responsible for understanding the project, reviewing its functionality and explaining its implementation.
+
+## AI Interaction Records
+
+The following Google Antigravity session records are preserved in the `prompts/` directory. Sensitive credentials and local paths have been redacted.
+
+- `antigravity-session-01.jsonl`
+- `antigravity-session-02.jsonl`
+- `antigravity-session-03.jsonl`
+- `antigravity-session-04.jsonl`
+
+The file `chatgpt-learning-assistance.md` is a supplementary conceptual learning reference, not an exported ChatGPT conversation transcript.
+
+## Git Co-Authorship Disclosure
+
+The repository contains 22 commits from the initial project commit through the documentation commit. Two earlier implementation/documentation commits contain explicit AI co-author trailers. Twenty earlier commits do not contain these trailers. The original Git history has been preserved without rewriting or force-pushing.
+
+Future AI-assisted commits will include the required co-author attribution.
